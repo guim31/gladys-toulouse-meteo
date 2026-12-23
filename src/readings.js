@@ -108,14 +108,14 @@ const hourBefore = (readings, reading, minutes) =>
   readings.filter((r) => r.at < reading.at && r.at >= reading.at - minutes * MINUTE);
 
 // Records older than this when they arrive (a backlog after a gap) fire nothing.
-export const EVENT_MAX_AGE_MINUTES = 30;
+export const EVENT_MAX_AGE_MINUTES = 45;
 
 /**
  * The trigger events of the records newer than `since`, oldest first:
  * `{ key: 'rain_started', reading }` when rain falls after an hour without a
  * drop, `{ key: 'gust_above', threshold, reading }` when a gust reaches a
  * threshold that no gust of the hour before reached. One event per kind and
- * threshold at most. A record older than 30 minutes at `now` fires nothing
+ * threshold at most. A record older than 45 minutes at `now` fires nothing
  * (a backlog), and rain only "starts" when the hour before has records.
  */
 export function eventsSince(readings, since, now = null) {

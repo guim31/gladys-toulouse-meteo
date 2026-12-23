@@ -518,8 +518,8 @@ export class StationService {
         logger.warn(`${station.name}: data unavailable: ${err.message}`);
       }
       station.error = err.message;
-      // A 4xx (a dataset removed) is an answer: the portal is up.
-      if (err?.status >= 400 && err?.status < 500) {
+      // A 4xx (a dataset removed) is an answer: the portal is up. Not a 429.
+      if (err?.status >= 400 && err?.status < 500 && err.status !== 429) {
         this.attempts.ok += 1;
       } else {
         this.attempts.failed += 1;
@@ -663,6 +663,9 @@ export class StationService {
       blocks.push(render(REPORTS, 'waiting'));
     } else {
       const offered = this.offered();
+      if (!this.placesLoaded) {
+        blocks.push(render(REPORTS, 'noPlaces'));
+      }
       blocks.push(render(REPORTS, 'offered', { count: offered.length }));
       for (const station of offered) {
         const distance = this.distance(station);

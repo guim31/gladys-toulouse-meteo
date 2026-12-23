@@ -366,6 +366,7 @@ test('the positions unknown, no station is offered (its features depend on its k
   const world = await createWorld({ network });
   t.after(() => world.app.stop());
   assert.deepEqual(world.fake.discoveredDevices, []);
+  assert.match((await action(world, 'status')).en, /stations in place could not be read/);
   delete network.fail.places;
   await world.fake.scanRequest();
   assert.equal(world.fake.discoveredDevices.length, 9);

@@ -201,6 +201,7 @@ export const STALE = {
 // Report of the "Status" action of the Configuration tab.
 export const REPORTS = {
   en: {
+    noPlaces: 'The list of stations in place could not be read: nothing offered until it is.',
     noHouse: 'No Gladys house with a position: the stations are sorted by number.',
     house: ({ name }) => `Distances from the house "${name}".`,
     offered: ({ count }) => `${count} station(s) up to date offered in the Discover tab:`,
@@ -213,6 +214,7 @@ export const REPORTS = {
     waiting: 'The catalog of the portal has not been read yet.',
   },
   fr: {
+    noPlaces: "La liste des stations en place n'a pas pu être lue : rien n'est proposé d'ici là.",
     noHouse: 'Aucune maison Gladys avec une position : les stations sont triées par numéro.',
     house: ({ name }) => `Distances depuis la maison « ${name} ».`,
     offered: ({ count }) => `${count} station(s) à jour proposée(s) dans l'onglet Découverte :`,
@@ -225,6 +227,8 @@ export const REPORTS = {
     waiting: "Le catalogue du portail n'a pas encore été lu.",
   },
   de: {
+    noPlaces:
+      'Die Liste der aufgestellten Stationen war nicht lesbar: bis dahin wird nichts angeboten.',
     noHouse: 'Kein Gladys-Zuhause mit Position: die Stationen sind nach Nummer sortiert.',
     house: ({ name }) => `Entfernungen vom Zuhause „${name}“.`,
     offered: ({ count }) => `${count} aktuelle Station(en) im Tab „Entdecken“ angeboten:`,
@@ -237,6 +241,8 @@ export const REPORTS = {
     waiting: 'Der Katalog des Portals wurde noch nicht gelesen.',
   },
   es: {
+    noPlaces:
+      'No se pudo leer la lista de estaciones instaladas: no se propone nada hasta entonces.',
     noHouse: 'Ninguna casa de Gladys con posición: las estaciones se ordenan por número.',
     house: ({ name }) => `Distancias desde la casa «${name}».`,
     offered: ({ count }) => `${count} estación(es) al día propuesta(s) en la pestaña Descubrir:`,
