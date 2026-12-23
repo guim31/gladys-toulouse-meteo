@@ -1,177 +1,547 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Météo Toulouse Métropole",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Live weather stations of Toulouse Métropole: temperature, humidity, wind, rain.",
+    "fr": "Stations météo de Toulouse Métropole en direct : température, humidité, vent, pluie.",
+    "de": "Live-Wetterstationen von Toulouse Métropole: Temperatur, Feuchte, Wind, Regen.",
+    "es": "Estaciones meteorológicas de Toulouse Métropole en directo: temperatura, humedad, viento, lluvia."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-toulouse-meteo:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-toulouse-meteo/main/cover.png",
+  "categories": ["environment"],
+  "countries": ["FR"],
+  "transports": ["cloud"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Toulouse Métropole weather stations",
+        "fr": "Stations météo de Toulouse Métropole",
+        "de": "Wetterstationen von Toulouse Métropole",
+        "es": "Estaciones meteorológicas de Toulouse Métropole"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Open data of Toulouse Métropole, no account or key: about sixty stations of the urban heat island network, a dozen still sending every 15 minutes. Add the stations you want from the Discover tab, nearest first. Not affiliated with Toulouse Métropole.",
+        "fr": "Données ouvertes de Toulouse Métropole, sans compte ni clé : une soixantaine de stations du réseau d'étude de l'îlot de chaleur, dont une dizaine envoient encore toutes les 15 minutes. Ajoutez vos stations depuis l'onglet Découverte, la plus proche en tête. Sans lien avec Toulouse Métropole.",
+        "de": "Offene Daten von Toulouse Métropole, ohne Konto und Schlüssel: rund sechzig Stationen des Netzes zur städtischen Wärmeinsel, ein Dutzend sendet noch alle 15 Minuten. Füge die gewünschten Stationen im Tab „Entdecken“ hinzu, die nächste zuerst. Keine Verbindung zu Toulouse Métropole.",
+        "es": "Datos abiertos de Toulouse Métropole, sin cuenta ni clave: unas sesenta estaciones de la red sobre la isla de calor urbana, una docena aún envía cada 15 minutos. Añada las estaciones deseadas desde la pestaña Descubrir, la más cercana primero. Sin relación con Toulouse Métropole."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://data.toulouse-metropole.fr/explore/?q=station+meteo",
+          "label": {
+            "en": "The stations on the open data portal",
+            "fr": "Les stations sur le portail open data",
+            "de": "Die Stationen im Open-Data-Portal",
+            "es": "Las estaciones en el portal de datos abiertos"
+          }
+        },
+        {
+          "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+          "label": {
+            "en": "Licence Ouverte 2.0 (Etalab)",
+            "fr": "Licence Ouverte 2.0 (Etalab)",
+            "de": "Licence Ouverte 2.0 (Etalab)",
+            "es": "Licence Ouverte 2.0 (Etalab)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "house",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "source": "houses",
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "label": {
+        "en": "House",
+        "fr": "Maison",
+        "de": "Zuhause",
+        "es": "Casa"
+      },
+      "description": {
+        "en": "Stations are offered nearest to this house first. Empty: the first house with a position.",
+        "fr": "Les stations sont proposées de la plus proche à la plus éloignée de cette maison. Vide : la première maison qui a une position.",
+        "de": "Die Stationen werden nach Entfernung zu diesem Zuhause angeboten. Leer: das erste Zuhause mit Position.",
+        "es": "Las estaciones se proponen de la más cercana a la más lejana de esta casa. Vacío: la primera casa con posición."
+      }
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "language",
+      "type": "select",
+      "required": true,
+      "default": "fr",
+      "label": {
+        "en": "Language of feature names and messages",
+        "fr": "Langue des fonctionnalités et des messages",
+        "de": "Sprache der Funktionen und Meldungen",
+        "es": "Idioma de las funciones y los mensajes"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "description": {
+        "en": "Feature names are set when a station is added.",
+        "fr": "Les noms des fonctionnalités sont fixés à l'ajout d'une station.",
+        "de": "Die Funktionsnamen werden beim Hinzufügen einer Station festgelegt.",
+        "es": "Los nombres de las funciones se fijan al añadir una estación."
+      },
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "status",
+      "label": {
+        "en": "Status",
+        "fr": "État",
+        "de": "Status",
+        "es": "Estado"
+      },
+      "description": {
+        "en": "Stations offered, silent stations, last measurements and errors.",
+        "fr": "Stations proposées, stations muettes, dernières mesures et erreurs.",
+        "de": "Angebotene Stationen, stumme Stationen, letzte Messungen und Fehler.",
+        "es": "Estaciones propuestas, estaciones sin datos, últimas medidas y errores."
+      },
+      "timeout_seconds": 30,
+      "fields": []
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "rain_started",
+      "label": {
+        "en": "Rain starts at a station",
+        "fr": "La pluie commence sur une station",
+        "de": "Regen beginnt an einer Station",
+        "es": "Empieza a llover en una estación"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A station records rain after at least an hour without a drop.",
+        "fr": "Une station relève de la pluie après au moins une heure sans une goutte.",
+        "de": "Eine Station misst Regen nach mindestens einer Stunde ohne Tropfen.",
+        "es": "Una estación registra lluvia tras al menos una hora sin una gota."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
+          "key": "station",
+          "type": "multi_select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "required": false,
+          "label": {
+            "en": "Stations",
+            "fr": "Stations",
+            "de": "Stationen",
+            "es": "Estaciones"
+          },
+          "description": {
+            "en": "Empty: any station added to Gladys.",
+            "fr": "Vide : n'importe quelle station ajoutée à Gladys.",
+            "de": "Leer: jede zu Gladys hinzugefügte Station.",
+            "es": "Vacío: cualquier estación añadida a Gladys."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station_name",
+          "type": "string",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
         },
         {
-          "key": "target",
+          "key": "rain_rate",
+          "type": "number",
+          "label": {
+            "en": "Rain rate (mm/h)",
+            "fr": "Intensité de pluie (mm/h)",
+            "de": "Regenintensität (mm/h)",
+            "es": "Intensidad de lluvia (mm/h)"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "gust_above",
+      "label": {
+        "en": "Wind gust above a threshold",
+        "fr": "Rafale au-delà d'un seuil",
+        "de": "Windböe über einem Schwellenwert",
+        "es": "Racha de viento por encima de un umbral"
+      },
+      "description": {
+        "en": "A station records a gust at or above the chosen speed, none in the hour before.",
+        "fr": "Une station relève une rafale à la vitesse choisie ou plus, aucune dans l'heure qui précède.",
+        "de": "Eine Station misst eine Böe ab der gewählten Geschwindigkeit, keine in der Stunde davor.",
+        "es": "Una estación registra una racha igual o superior a la velocidad elegida, ninguna en la hora anterior."
+      },
+      "fields": [
+        {
+          "key": "station",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "source": "devices",
+          "required": false,
+          "label": {
+            "en": "Stations",
+            "fr": "Stations",
+            "de": "Stationen",
+            "es": "Estaciones"
+          },
+          "description": {
+            "en": "Empty: any station added to Gladys.",
+            "fr": "Vide : n'importe quelle station ajoutée à Gladys.",
+            "de": "Leer: jede zu Gladys hinzugefügte Station.",
+            "es": "Vacío: cualquier estación añadida a Gladys."
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "select",
+          "required": true,
+          "label": {
+            "en": "Threshold",
+            "fr": "Seuil",
+            "de": "Schwellenwert",
+            "es": "Umbral"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "40",
+              "label": {
+                "en": "40 km/h",
+                "fr": "40 km/h",
+                "de": "40 km/h",
+                "es": "40 km/h"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "60 km/h",
+                "fr": "60 km/h",
+                "de": "60 km/h",
+                "es": "60 km/h"
+              }
+            },
+            {
+              "value": "80",
+              "label": {
+                "en": "80 km/h",
+                "fr": "80 km/h",
+                "de": "80 km/h",
+                "es": "80 km/h"
+              }
+            },
+            {
+              "value": "100",
+              "label": {
+                "en": "100 km/h",
+                "fr": "100 km/h",
+                "de": "100 km/h",
+                "es": "100 km/h"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "station_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        },
+        {
+          "key": "gust",
+          "type": "number",
+          "label": {
+            "en": "Gust (km/h)",
+            "fr": "Rafale (km/h)",
+            "de": "Böe (km/h)",
+            "es": "Racha (km/h)"
+          }
+        },
+        {
+          "key": "wind_direction",
+          "type": "number",
+          "label": {
+            "en": "Gust direction (°)",
+            "fr": "Direction de la rafale (°)",
+            "de": "Richtung der Böe (°)",
+            "es": "Dirección de la racha (°)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_weather",
+      "label": {
+        "en": "Read a weather station",
+        "fr": "Lire une station météo",
+        "de": "Wetterstation lesen",
+        "es": "Leer una estación meteorológica"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The last measurement of a station, and a sentence ready to send or say.",
+        "fr": "La dernière mesure d'une station, et une phrase prête à envoyer ou à dire.",
+        "de": "Die letzte Messung einer Station und ein Satz zum Senden oder Sprechen.",
+        "es": "La última medida de una estación y una frase lista para enviar o decir."
+      },
       "fields": [
         {
-          "key": "device",
+          "key": "station",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "required": true,
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "station_name",
+          "type": "string",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          }
+        },
+        {
+          "key": "humidity",
+          "type": "number",
+          "label": {
+            "en": "Humidity (%)",
+            "fr": "Humidité (%)",
+            "de": "Luftfeuchtigkeit (%)",
+            "es": "Humedad (%)"
+          }
+        },
+        {
+          "key": "pressure",
+          "type": "number",
+          "label": {
+            "en": "Pressure (hPa)",
+            "fr": "Pression (hPa)",
+            "de": "Luftdruck (hPa)",
+            "es": "Presión (hPa)"
+          }
+        },
+        {
+          "key": "wind_speed",
+          "type": "number",
+          "label": {
+            "en": "Mean wind (km/h)",
+            "fr": "Vent moyen (km/h)",
+            "de": "Mittlerer Wind (km/h)",
+            "es": "Viento medio (km/h)"
+          }
+        },
+        {
+          "key": "wind_gust",
+          "type": "number",
+          "label": {
+            "en": "Wind gust (km/h)",
+            "fr": "Rafale (km/h)",
+            "de": "Windböe (km/h)",
+            "es": "Racha de viento (km/h)"
+          }
+        },
+        {
+          "key": "wind_direction",
+          "type": "number",
+          "label": {
+            "en": "Wind direction (°)",
+            "fr": "Direction du vent (°)",
+            "de": "Windrichtung (°)",
+            "es": "Dirección del viento (°)"
+          }
+        },
+        {
+          "key": "rain_rate",
+          "type": "number",
+          "label": {
+            "en": "Rain rate (mm/h)",
+            "fr": "Intensité de pluie (mm/h)",
+            "de": "Regenintensität (mm/h)",
+            "es": "Intensidad de lluvia (mm/h)"
+          }
+        },
+        {
+          "key": "rain_today",
+          "type": "number",
+          "label": {
+            "en": "Rain today (mm)",
+            "fr": "Pluie du jour (mm)",
+            "de": "Regen heute (mm)",
+            "es": "Lluvia de hoy (mm)"
+          }
+        },
+        {
+          "key": "raining",
+          "type": "number",
+          "label": {
+            "en": "Raining (1 = yes)",
+            "fr": "Pluie en cours (1 = oui)",
+            "de": "Es regnet (1 = ja)",
+            "es": "Está lloviendo (1 = sí)"
+          }
+        },
+        {
+          "key": "age_minutes",
+          "type": "number",
+          "label": {
+            "en": "Measurement age (min)",
+            "fr": "Âge de la mesure (min)",
+            "de": "Alter der Messung (min)",
+            "es": "Antigüedad de la medida (min)"
+          }
+        },
+        {
+          "key": "fault",
+          "type": "number",
+          "label": {
+            "en": "Faulty station (1 = yes)",
+            "fr": "Station en défaut (1 = oui)",
+            "de": "Station gestört (1 = ja)",
+            "es": "Estación averiada (1 = sí)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "stations",
+      "label": {
+        "en": "Weather stations",
+        "fr": "Stations météo",
+        "de": "Wetterstationen",
+        "es": "Estaciones meteo"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Your stations at a glance and the temperature over 24 hours.",
+        "fr": "Vos stations d'un coup d'œil et la température sur 24 heures.",
+        "de": "Deine Stationen auf einen Blick und die Temperatur über 24 Stunden.",
+        "es": "Sus estaciones de un vistazo y la temperatura en 24 horas."
+      },
+      "icon": "cloud",
+      "settings": [
+        {
+          "key": "stations",
+          "type": "multi_select",
+          "source": "devices",
+          "required": false,
+          "label": {
+            "en": "Stations shown",
+            "fr": "Stations affichées",
+            "de": "Angezeigte Stationen",
+            "es": "Estaciones mostradas"
+          },
+          "description": {
+            "en": "Empty: every station added (10 at most, 4 in the chart).",
+            "fr": "Vide : toutes les stations ajoutées (10 au plus, 4 sur la courbe).",
+            "de": "Leer: alle hinzugefügten Stationen (höchstens 10, 4 im Diagramm).",
+            "es": "Vacío: todas las estaciones añadidas (10 como máximo, 4 en el gráfico)."
+          }
+        },
+        {
+          "key": "hide_chart",
+          "type": "boolean",
+          "required": false,
+          "label": {
+            "en": "Hide the chart",
+            "fr": "Masquer la courbe",
+            "de": "Diagramm ausblenden",
+            "es": "Ocultar el gráfico"
+          }
+        }
+      ]
     }
   ]
 }
