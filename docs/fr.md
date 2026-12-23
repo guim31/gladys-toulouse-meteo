@@ -51,7 +51,7 @@ Les noms des fonctionnalités sont fixés à l'ajout d'une station : choisissez 
 
 1. Ouvrez l'onglet **Découverte** : les stations qui ont envoyé une mesure dans les dernières
    24 heures y figurent, la plus proche en tête. Les stations muettes depuis plus longtemps ne
-   sont pas proposées.
+   sont pas proposées ; celles en défaut (sans mesure depuis 2 heures) viennent en dernier.
 2. Ajoutez celles que vous voulez à Gladys. Leurs valeurs arrivent aussitôt.
 
 ### Vérifier

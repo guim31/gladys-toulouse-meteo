@@ -50,8 +50,7 @@ Los nombres de las funciones se fijan al añadir una estación: elija primero el
 ### Añadir estaciones
 
 1. Abra la pestaña **Descubrir**: allí aparecen las estaciones que enviaron una medida en las
-   últimas 24 horas, la más cercana primero. Las estaciones sin datos desde hace más tiempo no se
-   proponen.
+   últimas 24 horas, la más cercana primero. Las estaciones sin datos desde hace más tiempo no se proponen; las averiadas (sin medidas desde hace 2 horas) van al final.
 2. Añada a Gladys las que desee. Sus valores llegan enseguida.
 
 ### Comprobar

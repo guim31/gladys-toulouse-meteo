@@ -32,7 +32,6 @@ test('the Discover tab offers the stations up to date, nearest to the house firs
   assert.deepEqual(
     world.fake.discoveredDevices.map((d) => d.name),
     [
-      'Toulouse parc Compans Cafarelli',
       'Toulouse Marengo',
       'Toulouse parc Maourine',
       'Toulouse Fondeyre',
@@ -41,6 +40,8 @@ test('the Discover tab offers the stations up to date, nearest to the house firs
       'Toulouse Montaudran',
       'Saint Jory chapelle Beldou',
       'Pibrac Bouconne centre équestre',
+      // Nearest, but without a record for 15 hours: last.
+      'Toulouse parc Compans Cafarelli',
     ],
   );
   // The catalog, the positions, then the stations updated within a day:
@@ -48,7 +49,7 @@ test('the Discover tab offers the stations up to date, nearest to the house firs
   const kinds = world.network.calls.map((c) => c.kind);
   assert.deepEqual(kinds.slice(0, 2), ['catalog', 'places']);
   assert.equal(recordsCalls(world).length, 9);
-  const marengo = world.fake.discoveredDevices[1];
+  const marengo = world.fake.discoveredDevices[0];
   assert.equal(marengo.external_id, `ext:test-integration:station:${MARENGO}`);
   assert.deepEqual(marengo.params, [{ name: 'dataset', value: MARENGO }]);
   assert.equal(marengo.should_poll, false);
@@ -61,7 +62,7 @@ test('without a house position, the stations are sorted by number', async (t) =>
   t.after(() => world.app.stop());
   assert.deepEqual(
     world.fake.discoveredDevices.map((d) => d.params[0].value.slice(0, 2)),
-    ['02', '12', '13', '23', '33', '37', '42', '58', '62'],
+    ['02', '12', '13', '23', '33', '37', '58', '62', '42'],
   );
   assert.match((await action(world, 'status')).en, /No Gladys house with a position/);
 });
@@ -256,7 +257,7 @@ test('the status report lists offered, silent and added stations', async (t) => 
   const fr = report.fr.split('\n');
   assert.equal(fr[0], 'Distances depuis la maison « Maison ».');
   assert.equal(fr[1], "9 station(s) à jour proposée(s) dans l'onglet Découverte :");
-  assert.equal(fr[3], '- Toulouse Marengo (1,3 km), dernière mesure 23/12 15:15');
+  assert.equal(fr[2], '- Toulouse Marengo (1,3 km), dernière mesure 23/12 15:15');
   assert.ok(fr.includes('- Toulouse LIFE Maréchal Juin, dernières données le 18/12'));
   assert.ok(fr.includes('- Toulouse Soupetard, dernières données le 26/11'));
   assert.ok(fr.at(-1) === '1 station(s) ajoutée(s) à Gladys.');

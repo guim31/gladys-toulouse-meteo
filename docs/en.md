@@ -47,7 +47,7 @@ Feature names are fixed when a station is added: pick the language first.
 ### Add stations
 
 1. Open the **Discover** tab: the stations that sent a measurement in the last 24 hours show
-   there, nearest first. Stations silent for longer are not offered.
+   there, nearest first. Stations silent for longer are not offered; faulty ones (no measurement for 2 hours) come last.
 2. Add the ones you want to Gladys. Their values arrive at once.
 
 ### Check

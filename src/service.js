@@ -248,7 +248,11 @@ export class StationService {
     clearTimeout(timer);
   }
 
-  /** The stations offered in the Discover tab: live ones, nearest (or lowest number) first. */
+  /**
+   * The stations offered in the Discover tab: live ones, nearest (or lowest
+   * number) first; the ones faulty right now (2 to 24 hours without a
+   * record) after the others.
+   */
   offered() {
     const now = this.now();
     return [...this.stations.values()]
@@ -257,6 +261,11 @@ export class StationService {
         return station.processedAt !== null && summary && now - summary.at < LIVE_HOURS * HOUR;
       })
       .sort((a, b) => {
+        const fa = this.summary(a).fault ? 1 : 0;
+        const fb = this.summary(b).fault ? 1 : 0;
+        if (fa !== fb) {
+          return fa - fb;
+        }
         const da = this.distance(a);
         const db = this.distance(b);
         if (da !== null && db !== null && da !== db) {

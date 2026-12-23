@@ -50,7 +50,7 @@ Die Funktionsnamen werden beim Hinzufügen einer Station festgelegt: Wähle zuer
 ### Stationen hinzufügen
 
 1. Öffne den Tab **Entdecken**: Dort stehen die Stationen, die in den letzten 24 Stunden eine
-   Messung gesendet haben, die nächste zuerst. Länger stumme Stationen werden nicht angeboten.
+   Messung gesendet haben, die nächste zuerst. Länger stumme Stationen werden nicht angeboten; gestörte (seit 2 Stunden ohne Messung) stehen am Ende.
 2. Füge die gewünschten zu Gladys hinzu. Die Werte kommen sofort an.
 
 ### Prüfen
