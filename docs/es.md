@@ -70,14 +70,13 @@ hay.
 | Racha de viento         | sensor de velocidad     | km/h   | racha más fuerte de los últimos 15 minutos                          |
 | Dirección del viento    | sensor de ángulo        | °      | de dónde viene el viento; la de la racha si el viento medio es nulo |
 | Intensidad de lluvia    | sensor de precipitación | mm/h   | lluvia de los últimos 15 minutos, por hora                          |
-| Lluvia de hoy           | sensor de precipitación | mm     | desde la medianoche en Toulouse                                     |
+| Lluvia de hoy           | sensor de precipitación | mm/día | desde la medianoche en Toulouse                                     |
 | Está lloviendo          | sensor de lluvia        |        | lluvia en los últimos 15 minutos                                    |
 | Antigüedad de la medida | duración                | min    | sin historial                                                       |
 | Última medida           | texto                   |        | «23/12, 15:15», hora de Toulouse, sin historial                     |
 
 Una estación sin medidas desde hace **2 horas** está **averiada**: insignia naranja en el
-dispositivo, fila gris en el widget, salida `fault` de la acción de escena a 1. Los últimos
-valores se mantienen.
+dispositivo, fila gris en el widget, salida `fault` de la acción de escena a 1. Solo su antigüedad y su hora siguen cambiando, «está lloviendo» y la intensidad vuelven a 0, y los demás valores dejan de enviarse (Gladys los muestra como antiguos).
 
 ## Widget del panel
 
@@ -100,7 +99,7 @@ Ambos pueden limitarse a algunas estaciones (vacío: cualquier estación añadid
 («Toulouse Marengo: 10,1 °C, humedad 78 %, rachas de 11 km/h, 1,2 mm de lluvia hoy.»), el nombre
 de la estación, temperatura, humedad, presión, viento medio, racha, dirección del viento,
 intensidad de lluvia, lluvia de hoy, está lloviendo (1 o 0), antigüedad de la medida en minutos y
-averiada (1 o 0). Falla (en rojo) cuando no hay ninguna estación añadida, cuando la estación se
+averiada (1 o 0); un valor que la estación no mide vale 0. Falla (en rojo) cuando no hay ninguna estación añadida, cuando la estación se
 eliminó o cuando nunca envió una medida.
 
 ## Ejemplos de escenas

@@ -69,13 +69,13 @@ letzter Messung, die seit über 24 Stunden stummen Stationen und gegebenenfalls 
 | Windböe           | Geschwindigkeitssensor | km/h    | stärkste Böe der letzten 15 Minuten                    |
 | Windrichtung      | Winkelsensor           | °       | woher der Wind kommt; die der Böe bei mittlerem Wind 0 |
 | Regenintensität   | Niederschlagssensor    | mm/h    | Regen der letzten 15 Minuten, pro Stunde               |
-| Regen heute       | Niederschlagssensor    | mm      | seit Mitternacht in Toulouse                           |
+| Regen heute       | Niederschlagssensor    | mm/Tag  | seit Mitternacht in Toulouse                           |
 | Es regnet         | Regensensor            |         | Regen in den letzten 15 Minuten                        |
 | Alter der Messung | Dauer                  | min     | ohne Verlauf                                           |
 | Letzte Messung    | Text                   |         | „23.12., 15:15“, Uhrzeit in Toulouse, ohne Verlauf     |
 
 Eine Station ohne Messung seit **2 Stunden** gilt als **gestört**: oranges Abzeichen am Gerät,
-graue Zeile im Widget, Ausgabe `fault` der Szenen-Aktion auf 1. Die letzten Werte bleiben.
+graue Zeile im Widget, Ausgabe `fault` der Szenen-Aktion auf 1. Nur Alter und Uhrzeit laufen weiter, „Es regnet“ und die Regenintensität gehen auf 0, die übrigen Werte werden nicht mehr gesendet (Gladys zeigt sie als alt).
 
 ## Dashboard-Widget
 
@@ -97,7 +97,7 @@ Beide lassen sich auf bestimmte Stationen beschränken (leer: jede hinzugefügte
 **Wetterstation lesen**: die letzte Messung einer Station. Ausgaben: ein Satz („Toulouse Marengo:
 10,1 °C, Luftfeuchtigkeit 78 %, Böen mit 11 km/h, 1,2 mm Regen heute.“), der Stationsname,
 Temperatur, Luftfeuchtigkeit, Luftdruck, mittlerer Wind, Böe, Windrichtung, Regenintensität,
-Regen heute, es regnet (1 oder 0), Alter der Messung in Minuten und gestört (1 oder 0). Die Aktion
+Regen heute, es regnet (1 oder 0), Alter der Messung in Minuten und gestört (1 oder 0); ein Wert, den die Station nicht misst, ist 0. Die Aktion
 schlägt fehl (rot), wenn keine Station hinzugefügt ist, die Station entfernt wurde oder nie eine
 Messung gesendet hat.
 

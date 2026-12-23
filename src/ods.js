@@ -86,7 +86,9 @@ export function parseRow(row) {
   if (!row || typeof row !== 'object') {
     return null;
   }
-  const at = time(first(row, [...TIME_FIELDS, 'heure_utc']));
+  // `heure_utc` first: it says what it holds, should the portal ever put
+  // the Paris time in `heure_de_paris` as its name promises.
+  const at = time(first(row, ['heure_utc', ...TIME_FIELDS]));
   if (at === null) {
     return null;
   }

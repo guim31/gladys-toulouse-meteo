@@ -46,6 +46,7 @@ export const REFRESH_MS = 15 * MINUTE;
 // minutes later: reading at :04, :19, :34, :49 gets it at once.
 export const REFRESH_OFFSET_MS = 4 * MINUTE;
 export const DISCOVERY_MS = 6 * HOUR;
+const DISCOVERY_CONCURRENCY = 4;
 // Unchanged states are sent again this often, or the dashboard shows "no
 // recent value" after 48 hours (a station whose wind is always 0).
 export const HEARTBEAT_MS = 6 * HOUR;
@@ -67,6 +68,7 @@ class Station {
     this.name = stationName('', id);
     this.number = stationNumber(id);
     this.kind = 'ISS';
+    this.kindKnown = false;
     this.place = null;
     this.processedAt = null;
     this.timeField = null;
@@ -104,6 +106,8 @@ export class StationService {
     this.transportsFailed = false;
     this.down = false;
     this.attempts = { ok: 0, failed: 0 };
+    this.refreshFailed = false;
+    this.placesLoaded = false;
     this.timer = null;
     this.stopped = false;
     this.refreshing = null;
@@ -258,7 +262,13 @@ export class StationService {
     return [...this.stations.values()]
       .filter((station) => {
         const summary = this.summary(station);
-        return station.processedAt !== null && summary && now - summary.at < LIVE_HOURS * HOUR;
+        // Its kind decides its features: never offered before it is known.
+        return (
+          station.kindKnown &&
+          station.processedAt !== null &&
+          summary &&
+          now - summary.at < LIVE_HOURS * HOUR
+        );
       })
       .sort((a, b) => {
         const fa = this.summary(a).fault ? 1 : 0;
@@ -317,8 +327,15 @@ export class StationService {
     }
   }
 
+  /** The states of a station, for the features of its device in Gladys when it is added. */
   statesOf(station, summary) {
-    return stationStates(this.gladys, station, summary, this.config.language);
+    const ids = stationIds(this.gladys, station.id);
+    const device = (this.gladys.devices ?? []).find((d) => d.external_id === ids.device);
+    const created =
+      Array.isArray(device?.features) && device.features.length > 0
+        ? device.features.map((f) => f.external_id)
+        : null;
+    return stationStates(this.gladys, station, summary, this.config.language, created);
   }
 
   /** A device was just added in Gladys: its states, all of them, now. */
@@ -358,7 +375,18 @@ export class StationService {
   refresh({ discover = false } = {}) {
     if (!this.refreshing) {
       this.refreshing = this.refreshAll(discover)
-        .catch((err) => logger.warn(`Refresh failed: ${err.message}`))
+        .then(() => {
+          if (this.refreshFailed) {
+            this.refreshFailed = false;
+            logger.info('Refresh works again');
+          }
+        })
+        .catch((err) => {
+          if (!this.refreshFailed) {
+            logger.warn(`Refresh failed: ${err.message}`);
+          }
+          this.refreshFailed = true;
+        })
         .finally(() => {
           this.refreshing = null;
         });
@@ -374,10 +402,15 @@ export class StationService {
     const discovering = discover || this.catalogAt === null || now - this.catalogAt >= DISCOVERY_MS;
     const read = new Set();
     if (discovering) {
-      for (const station of await this.readCatalog()) {
-        await this.readStation(station);
-        read.add(station.id);
-      }
+      // A few at a time: a slow portal must not hold the whole quarter of an hour.
+      const queue = await this.readCatalog();
+      const worker = async () => {
+        for (let station = queue.shift(); station; station = queue.shift()) {
+          await this.readStation(station);
+          read.add(station.id);
+        }
+      };
+      await Promise.all(Array.from({ length: DISCOVERY_CONCURRENCY }, worker));
       await this.publishDiscovered({ force: discover });
     }
     const watched = this.watched();
@@ -400,6 +433,10 @@ export class StationService {
       logger.debug(`${watched.length} station(s) read`);
     }
     await this.publish(states);
+    if (states.length > 0) {
+      // New values: the widget's cached content (15 minutes) is dropped.
+      this.gladys.requestWidgetRefresh?.(WIDGET_KEY)?.catch?.(() => {});
+    }
     await this.publishBadges(watched);
     for (const { key, data } of events) {
       await this.fire(key, data);
@@ -433,6 +470,7 @@ export class StationService {
     let places = null;
     try {
       places = await listPlaces(this.fetch);
+      this.placesLoaded = true;
     } catch (err) {
       // The positions only sort the list: the last ones known stay.
       logger.debug(`Station positions unavailable: ${err.message}`);
@@ -446,6 +484,10 @@ export class StationService {
       if (place) {
         station.place = { lat: place.lat, lon: place.lon };
         station.kind = place.kind;
+        station.kindKnown = true;
+      } else if (places) {
+        // Not in the list of stations in place: a full station by default.
+        station.kindKnown = true;
       }
     }
     logger.debug(`Catalog: ${entries.length} station datasets`);
@@ -476,7 +518,12 @@ export class StationService {
         logger.warn(`${station.name}: data unavailable: ${err.message}`);
       }
       station.error = err.message;
-      this.attempts.failed += 1;
+      // A 4xx (a dataset removed) is an answer: the portal is up.
+      if (err?.status >= 400 && err?.status < 500) {
+        this.attempts.ok += 1;
+      } else {
+        this.attempts.failed += 1;
+      }
     }
   }
 
@@ -557,7 +604,7 @@ export class StationService {
     if (since === null) {
       return [];
     }
-    return eventsSince(station.readings, since).map((event) => ({
+    return eventsSince(station.readings, since, this.now()).map((event) => ({
       key: event.key,
       data: {
         ...this.eventData(entry, station, event.reading),

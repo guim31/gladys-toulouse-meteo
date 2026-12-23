@@ -16,6 +16,7 @@ import {
   addRecord,
   create,
   createClock,
+  createFetch,
   createWorld,
   cycle,
   featureId,
@@ -155,9 +156,23 @@ test('a station without a record for two hours is shown degraded, then back', as
   assert.equal(badge.degraded, true);
   assert.equal(badge.message.fr, 'Aucune mesure depuis 2 h.');
   assert.equal(world.fake.lastState(featureId(device, 'data_age')), 124);
+  // Faulty: no rain claimed any more, the other values are not sent again.
+  assert.equal(world.fake.lastState(featureId(device, 'raining')), 0);
+  const temperatures = world.fake.states.filter(
+    (s) => s.device_feature_external_id === featureId(device, 'temperature'),
+  ).length;
+  await cycle(world, 7 * HOUR);
+  assert.equal(
+    world.fake.states.filter(
+      (s) => s.device_feature_external_id === featureId(device, 'temperature'),
+    ).length,
+    temperatures,
+    'no heartbeat for a dead station',
+  );
   const count = world.fake.transports.length;
   await cycle(world);
   assert.equal(world.fake.transports.length, count, 'sent once');
+  world.clock.advance(-7 * HOUR);
   for (let i = 0; i < 10; i += 1) {
     addRecord(world, MONTAUDRAN);
   }
@@ -218,6 +233,8 @@ test('rain starting and gusts fire their triggers once, with their data', async 
       },
     },
   ]);
+  // New values: the widget is asked to reload.
+  assert.ok(world.fake.widgetRefreshes.length >= 2);
   // Still raining, still windy: nothing new.
   addRecord(world, MONTAUDRAN, { pluie: 0.2, force_rafale_max: 70 });
   await cycle(world);
@@ -309,6 +326,49 @@ test('a station already added is read even when it is no longer offered', async 
   const badge = world.fake.transports.find((b) => b.device_external_id === silent.external_id);
   assert.equal(badge.degraded, true);
   assert.equal(badge.message.en, 'No measurement for 5 d.');
+});
+
+test('a removed dataset (404) is not "portal down"; a TH device gets only its states', async (t) => {
+  const th = {
+    name: 'Mondonville',
+    external_id: 'ext:test-integration:station:12-station-meteo-toulouse-montaudran',
+    params: [{ name: 'dataset', value: MONTAUDRAN }],
+    features: ['temperature', 'humidity', 'data_age', 'last_measurement'].map((key) => ({
+      external_id: `ext:test-integration:station:${MONTAUDRAN}:${key}`,
+    })),
+  };
+  const gone = {
+    name: 'Gone',
+    external_id: 'ext:test-integration:station:99-station-meteo-gone',
+    params: [{ name: 'dataset', value: '99-station-meteo-gone' }],
+    features: [],
+  };
+  const world = await createWorld({ devices: [gone] });
+  t.after(() => world.app.stop());
+  world.network.fail.catalog = 503;
+  await cycle(world, 6 * HOUR);
+  assert.notEqual(world.fake.connectionStatus?.connected, false);
+  delete world.network.fail.catalog;
+  world.gladys.devices.push(th);
+  world.clock.advance(-6 * HOUR);
+  await cycle(world, 0);
+  const published = new Set(
+    world.fake.states
+      .map((s) => s.device_feature_external_id)
+      .filter((id) => id.startsWith(th.external_id)),
+  );
+  assert.deepEqual([...published].sort(), th.features.map((f) => f.external_id).sort());
+});
+
+test('the positions unknown, no station is offered (its features depend on its kind)', async (t) => {
+  const network = createFetch();
+  network.fail.places = 503;
+  const world = await createWorld({ network });
+  t.after(() => world.app.stop());
+  assert.deepEqual(world.fake.discoveredDevices, []);
+  delete network.fail.places;
+  await world.fake.scanRequest();
+  assert.equal(world.fake.discoveredDevices.length, 9);
 });
 
 test('the start time of the fixtures is the capture time', () => {

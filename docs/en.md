@@ -57,22 +57,22 @@ last measurement, the stations silent for more than 24 hours, and the last error
 
 ## Devices
 
-| Feature          | Type                 | Unit | Note                                                    |
-| ---------------- | -------------------- | ---- | ------------------------------------------------------- |
-| Temperature      | temperature sensor   | °C   | mean of the last 15 minutes                             |
-| Humidity         | humidity sensor      | %    |                                                         |
-| Pressure         | pressure sensor      | hPa  | at the station, not reduced to sea level                |
-| Mean wind        | speed sensor         | km/h | 15-minute mean, often 0 in town                         |
-| Wind gust        | speed sensor         | km/h | strongest gust of the last 15 minutes                   |
-| Wind direction   | angle sensor         | °    | where the wind comes from; the gust's when no mean wind |
-| Rain rate        | precipitation sensor | mm/h | rain of the last 15 minutes, per hour                   |
-| Rain today       | precipitation sensor | mm   | since midnight in Toulouse                              |
-| Raining          | rain sensor          |      | rain in the last 15 minutes                             |
-| Measurement age  | duration             | min  | no history                                              |
-| Last measurement | text                 |      | "23/12, 15:15", time in Toulouse, no history            |
+| Feature          | Type                 | Unit   | Note                                                    |
+| ---------------- | -------------------- | ------ | ------------------------------------------------------- |
+| Temperature      | temperature sensor   | °C     | mean of the last 15 minutes                             |
+| Humidity         | humidity sensor      | %      |                                                         |
+| Pressure         | pressure sensor      | hPa    | at the station, not reduced to sea level                |
+| Mean wind        | speed sensor         | km/h   | 15-minute mean, often 0 in town                         |
+| Wind gust        | speed sensor         | km/h   | strongest gust of the last 15 minutes                   |
+| Wind direction   | angle sensor         | °      | where the wind comes from; the gust's when no mean wind |
+| Rain rate        | precipitation sensor | mm/h   | rain of the last 15 minutes, per hour                   |
+| Rain today       | precipitation sensor | mm/day | since midnight in Toulouse                              |
+| Raining          | rain sensor          |        | rain in the last 15 minutes                             |
+| Measurement age  | duration             | min    | no history                                              |
+| Last measurement | text                 |        | "23/12, 15:15", time in Toulouse, no history            |
 
 A station without a measurement for **2 hours** is shown **faulty**: orange badge on the device,
-grey row in the widget, `fault` output of the scene action at 1. The last values stay.
+grey row in the widget, `fault` output of the scene action at 1. Only its age and time keep updating, "raining" and the rain rate go back to 0, and the other values are no longer sent (Gladys shows them as old).
 
 ## Dashboard widget
 
@@ -94,7 +94,7 @@ Both can be limited to some stations (empty: any station added).
 **Read a weather station**: the last measurement of a station. Outputs: a sentence ("Toulouse
 Marengo: 10.1 °C, humidity 78 %, gusts at 11 km/h, 1.2 mm of rain today."), the station name,
 temperature, humidity, pressure, mean wind, gust, wind direction, rain rate, rain today, raining
-(1 or 0), measurement age in minutes and faulty (1 or 0). It fails (in red) when no station is
+(1 or 0), measurement age in minutes and faulty (1 or 0); a value the station does not measure is 0. It fails (in red) when no station is
 added, when the station was removed or when it never sent a measurement.
 
 ## Scene examples

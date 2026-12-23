@@ -64,6 +64,10 @@ export function summarize(readings, now) {
     return null;
   }
   const midnight = dayStart(now);
+  const ageMinutes = Math.max(0, Math.floor((now - latest.at) / MINUTE));
+  const fault = ageMinutes > FAULT_MINUTES;
+  // Before the first record of the day (the portal lags a few minutes), the
+  // day has no rain yet; a faulty station's day is unknown.
   const rainToday =
     latest.at >= midnight
       ? round(
@@ -71,7 +75,9 @@ export function summarize(readings, now) {
             .filter((r) => r.at > midnight && r.at <= now && r.rain !== null)
             .reduce((sum, r) => sum + r.rain, 0),
         )
-      : null;
+      : fault
+        ? null
+        : 0;
   // The mean wind of a city station is often 0 while gusts blow: the
   // direction is then the one of the gust.
   const windDirection =
@@ -80,11 +86,10 @@ export function summarize(readings, now) {
       : latest.gust > 0
         ? latest.gustDirection
         : null;
-  const ageMinutes = Math.max(0, Math.floor((now - latest.at) / MINUTE));
   return {
     at: latest.at,
     ageMinutes,
-    fault: ageMinutes > FAULT_MINUTES,
+    fault,
     temperature: round(latest.temperature),
     humidity: round(latest.humidity, 0),
     pressure: round(latest.pressure),
@@ -102,21 +107,26 @@ export function summarize(readings, now) {
 const hourBefore = (readings, reading, minutes) =>
   readings.filter((r) => r.at < reading.at && r.at >= reading.at - minutes * MINUTE);
 
+// Records older than this when they arrive (a backlog after a gap) fire nothing.
+export const EVENT_MAX_AGE_MINUTES = 30;
+
 /**
  * The trigger events of the records newer than `since`, oldest first:
  * `{ key: 'rain_started', reading }` when rain falls after an hour without a
  * drop, `{ key: 'gust_above', threshold, reading }` when a gust reaches a
  * threshold that no gust of the hour before reached. One event per kind and
- * threshold at most.
+ * threshold at most. A record older than 30 minutes at `now` fires nothing
+ * (a backlog), and rain only "starts" when the hour before has records.
  */
-export function eventsSince(readings, since) {
-  const fresh = readings.filter((r) => r.at > since).sort((a, b) => a.at - b.at);
+export function eventsSince(readings, since, now = null) {
+  const oldest = now === null ? -Infinity : now - EVENT_MAX_AGE_MINUTES * MINUTE;
+  const fresh = readings.filter((r) => r.at > since && r.at >= oldest).sort((a, b) => a.at - b.at);
   const events = [];
   let rained = false;
   const crossed = new Set();
   for (const reading of fresh) {
     const before = hourBefore(readings, reading, DRY_MINUTES);
-    if (!rained && reading.rain > 0 && before.every((r) => !(r.rain > 0))) {
+    if (!rained && reading.rain > 0 && before.length > 0 && before.every((r) => !(r.rain > 0))) {
       rained = true;
       events.push({ key: 'rain_started', reading });
     }

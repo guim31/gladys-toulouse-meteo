@@ -291,3 +291,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   `publishTransports` « degraded » (pas de fonctionnalité binaire dédiée), la dernière valeur reste.
 - **Fonctionnalité texte** : `publishChangedStates` attend `{ device_feature_external_id, text }`, pas
   `state: { text }` (400 « must have a numeric "state" or a string "text" »).
+- **Hypothèses non vérifiées** : le format « LIFE » (`mm_dd_yy_hh_mm`) est supposé en UTC et `pluie_en_mm` supposé
+  par quart d'heure comme `pluie` ; aucune station LIFE n'émettait le 23/12/2026 (relevés à 0 ou bouche-trous).
+- **Déclencheurs** : un relevé arrivé avec plus de 30 min de retard (rattrapage après un trou) ne déclenche rien, et
+  la pluie ne « commence » que si l'heure précédente a des relevés. Station en défaut : seuls l'âge et l'heure sont
+  publiés (plus de heartbeat des autres valeurs), « pluie en cours » et l'intensité repassent à 0.
+- Le type de station (ISS/TH) décide des fonctionnalités : sans la liste des positions, aucune station n'est
+  proposée ; pour un appareil ajouté, les états suivent ses fonctionnalités dans Gladys.

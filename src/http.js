@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------
-// HTTP downloads from the Opendatasoft portal: a timeout on every request, a size
-// cap on every body (the sandbox has 256 MB), and conditional requests
-// (ETag / If-None-Match) when the server supports them.
+// HTTP downloads from the Opendatasoft portal: a timeout on every request and
+// a size cap on every body (the sandbox has 256 MB). A refused request (429,
+// 5xx) simply waits for the next reading, a quarter of an hour later.
 //
 // `fetch` is injectable: the tests never touch the network.
 // -----------------------------------------------------------------------------
@@ -10,25 +10,10 @@ export const USER_AGENT =
   'gladys-toulouse-meteo (+https://github.com/guim31/gladys-toulouse-meteo)';
 
 export class HttpError extends Error {
-  constructor(message, status = null, retryAfterMs = null) {
+  constructor(message, status = null) {
     super(message);
     this.status = status;
-    this.retryAfterMs = retryAfterMs;
   }
-}
-
-/** The Retry-After header of a 429 or a 503, in ms (seconds or an HTTP date). */
-export function retryAfterMs(response) {
-  const value = response.headers?.get?.('retry-after');
-  if (!value) {
-    return null;
-  }
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) {
-    return Math.max(0, seconds * 1000);
-  }
-  const date = Date.parse(value);
-  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
 }
 
 /**
@@ -74,23 +59,12 @@ async function readCapped(response, url, maxBytes) {
   return Buffer.concat(chunks, size);
 }
 
-/**
- * GET a body into memory. With `etag`, a 304 resolves `{ notModified: true }`.
- * @returns {Promise<{ body: Buffer|null, etag: string|null, notModified: boolean }>}
- */
-export async function getBuffer(
-  fetchImpl,
-  url,
-  { timeoutMs = 20000, maxBytes = 20e6, etag = null } = {},
-) {
+/** GET a body into memory. */
+export async function getBuffer(fetchImpl, url, { timeoutMs = 20000, maxBytes = 20e6 } = {}) {
   let response;
   try {
     response = await fetchImpl(url, {
-      headers: {
-        'user-agent': USER_AGENT,
-        accept: 'application/json',
-        ...(etag ? { 'if-none-match': etag } : {}),
-      },
+      headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -98,20 +72,11 @@ export async function getBuffer(
     const reason = err?.name === 'TimeoutError' ? 'timeout' : (err?.cause?.code ?? err?.message);
     throw new HttpError(`${hostOf(url)}: ${reason}`);
   }
-  if (response.status === 304) {
-    await response.body?.cancel?.().catch(() => {});
-    return { body: null, etag, notModified: true };
-  }
   if (!response.ok) {
     await response.body?.cancel?.().catch(() => {});
-    throw new HttpError(
-      `${hostOf(url)}: HTTP ${response.status}`,
-      response.status,
-      retryAfterMs(response),
-    );
+    throw new HttpError(`${hostOf(url)}: HTTP ${response.status}`, response.status);
   }
-  const body = await readCapped(response, url, maxBytes);
-  return { body, etag: response.headers?.get?.('etag') ?? null, notModified: false };
+  return readCapped(response, url, maxBytes);
 }
 
 /** Parses a JSON body, or says which host sent something else. */
@@ -125,6 +90,5 @@ export function parseJson(body, url) {
 
 /** GET a JSON document. */
 export async function getJson(fetchImpl, url, options = {}) {
-  const { body } = await getBuffer(fetchImpl, url, options);
-  return parseJson(body, url);
+  return parseJson(await getBuffer(fetchImpl, url, options), url);
 }

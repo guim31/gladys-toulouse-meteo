@@ -11,7 +11,10 @@
 //   rain_today        precipitation-sensor        mm since midnight       ISS
 //   raining           rain-sensor/binary          rain in the last 15 min ISS
 //   data_age          duration/integer            minutes since the last record
-//   last_measurement  text/text                   "23/12 15:15", in Toulouse
+//   last_measurement  text/text                   "23/12 15:15" (fr), in Toulouse
+//
+// A faulty station (2 hours without a record) only updates its age and
+// time, and clears "raining" and the rain rate.
 //
 // "ISS" stations carry every sensor, "TH" ones temperature and humidity only
 // (kind given by the portal's list of stations). Read-only, no polling: the
@@ -142,6 +145,9 @@ export const FEATURES = [
   },
 ];
 
+const FAULT_ZERO = new Set(['raining', 'rain_rate']);
+const FAULT_KEYS = new Set(['data_age', 'last_measurement', ...FAULT_ZERO]);
+
 /** The feature keys of a station of this kind ("ISS" or "TH"). */
 export const featureKeys = (kind) =>
   FEATURES.filter((feature) => kind !== 'TH' || !feature.full).map((feature) => feature.key);
@@ -183,18 +189,33 @@ export function buildStationDevice(gladys, station, language) {
  * The states of a station. A value the last record does not give is not
  * published: the last known one stays.
  */
-export function stationStates(gladys, station, summary, language) {
+export function stationStates(gladys, station, summary, language, created = null) {
   if (!summary) {
     return [];
   }
   const ids = stationIds(gladys, station.id);
-  const keys = new Set(featureKeys(station.kind));
-  return FEATURES.filter((feature) => keys.has(feature.key))
-    .map((feature) => ({ feature, value: feature.read(summary, language) }))
-    .filter(({ value }) => value !== null && value !== undefined && value !== '')
-    .map(({ feature, value }) => ({
-      device_feature_external_id: ids.feature(feature.key),
-      // A text feature takes a string `text`, the others a number `state`.
-      ...(feature.text ? { text: value } : { state: value }),
-    }));
+  // The features of the device as added in Gladys win over the kind known now.
+  const keys = created
+    ? new Set(
+        created
+          .filter((id) => id.startsWith(`${ids.device}:`))
+          .map((id) => id.slice(ids.device.length + 1)),
+      )
+    : new Set(featureKeys(station.kind));
+  return (
+    FEATURES.filter((feature) => keys.has(feature.key))
+      // A faulty station: its age and time only (the other values are not sent
+      // again, so they age in Gladys), and no rain claimed any more.
+      .filter((feature) => !summary.fault || FAULT_KEYS.has(feature.key))
+      .map((feature) => ({
+        feature,
+        value: summary.fault && FAULT_ZERO.has(feature.key) ? 0 : feature.read(summary, language),
+      }))
+      .filter(({ value }) => value !== null && value !== undefined && value !== '')
+      .map(({ feature, value }) => ({
+        device_feature_external_id: ids.feature(feature.key),
+        // A text feature takes a string `text`, the others a number `state`.
+        ...(feature.text ? { text: value } : { state: value }),
+      }))
+  );
 }

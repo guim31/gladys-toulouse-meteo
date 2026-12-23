@@ -57,8 +57,13 @@ test('a frozen station turns faulty after two hours, its rain of the day is not 
   assert.equal(late.fault, true);
   assert.equal(late.ageMinutes, 121);
   assert.equal(late.temperature, 10.7);
-  // The next day: its last record is from the day before, no rain of the day.
+  // The next day: its last record is from the day before, no rain of the day
+  // known for a faulty station; 0 just after midnight for a live one.
   assert.equal(summarize(readings, FIXTURE_TIME + 12 * HOUR).rainToday, null);
+  const justAfterMidnight = summarize(readings, Date.parse('2026-12-23T23:05:00Z'));
+  assert.equal(justAfterMidnight.rainToday, null);
+  const live = [{ ...readings[0], at: Date.parse('2026-12-23T22:45:00Z') }];
+  assert.equal(summarize(live, Date.parse('2026-12-23T23:05:00Z')).rainToday, 0);
   assert.equal(summarize([], FIXTURE_TIME), null);
 });
 
@@ -118,6 +123,17 @@ test('a gust crosses each threshold once, unless the hour before reached it', ()
   );
   // Only the records newer than `since` count.
   assert.deepEqual(eventsSince(storm, FIXTURE_TIME + 45 * MINUTE), []);
+});
+
+test('a backlog after a gap fires nothing, and rain after a hole does not "start"', () => {
+  const backlog = [reading(-90, { rain: 0.2, gust: 70 }), reading(-150), reading(-165)].sort(
+    (a, b) => b.at - a.at,
+  );
+  // Arrived now, 90 minutes late: too old to act on.
+  assert.deepEqual(eventsSince(backlog, FIXTURE_TIME - 150 * MINUTE, FIXTURE_TIME), []);
+  // Fresh, but nothing known of the hour before: no "start" claimed.
+  const afterHole = [reading(0, { rain: 0.2 }), reading(-120)];
+  assert.deepEqual(eventsSince(afterHole, FIXTURE_TIME - 120 * MINUTE, FIXTURE_TIME), []);
 });
 
 test('the temperatures of the last 24 hours, oldest first', () => {

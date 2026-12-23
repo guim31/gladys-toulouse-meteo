@@ -71,13 +71,13 @@ en a une.
 | Rafale             | capteur de vitesse       | km/h  | plus forte rafale des 15 dernières minutes                          |
 | Direction du vent  | capteur d'angle          | °     | d'où vient le vent ; celle de la rafale quand le vent moyen est nul |
 | Intensité de pluie | capteur de précipitation | mm/h  | pluie des 15 dernières minutes, ramenée à l'heure                   |
-| Pluie du jour      | capteur de précipitation | mm    | depuis minuit à Toulouse                                            |
+| Pluie du jour      | capteur de précipitation | mm/j  | depuis minuit à Toulouse                                            |
 | Pluie en cours     | capteur de pluie         |       | pluie dans les 15 dernières minutes                                 |
 | Âge de la mesure   | durée                    | min   | sans historique                                                     |
 | Dernière mesure    | texte                    |       | « 23/12 15:15 », heure de Toulouse, sans historique                 |
 
 Une station sans mesure depuis **2 heures** est **en défaut** : pastille orange sur l'appareil,
-ligne grise dans le widget, sortie `fault` de l'action de scène à 1. Les dernières valeurs restent.
+ligne grise dans le widget, sortie `fault` de l'action de scène à 1. Seuls son âge et son heure continuent d'évoluer, « pluie en cours » et l'intensité repassent à 0, et les autres valeurs ne sont plus envoyées (Gladys les montre comme anciennes).
 
 ## Widget du tableau de bord
 
@@ -100,7 +100,7 @@ Tous deux peuvent se limiter à certaines stations (vide : n'importe quelle stat
 Marengo : 10,1 °C, humidité 78 %, rafales à 11 km/h, 1,2 mm de pluie aujourd'hui. »), le nom de la
 station, température, humidité, pression, vent moyen, rafale, direction du vent, intensité de
 pluie, pluie du jour, pluie en cours (1 ou 0), âge de la mesure en minutes et station en défaut
-(1 ou 0). Elle échoue (en rouge) quand aucune station n'est ajoutée, quand la station a été
+(1 ou 0) ; une valeur que la station ne mesure pas vaut 0. Elle échoue (en rouge) quand aucune station n'est ajoutée, quand la station a été
 supprimée ou quand elle n'a jamais envoyé de mesure.
 
 ## Exemples de scènes
