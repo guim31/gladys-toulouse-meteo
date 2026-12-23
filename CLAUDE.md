@@ -32,15 +32,19 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/app.js                        registers every handler on the SDK (or its fake), returns the service
+src/service.js                    runtime: catalog, house, discovery, own 15-minute timer, states, badges, triggers, status
+src/ods.js                        Toulouse Métropole portal (Opendatasoft): catalog, positions, records; record parser
+src/readings.js                   pure logic: summary of a station, rain of the day, trigger events, distance
+src/devices.js                    the station device and its states (feature keys are forever)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    dashboard widget handler (manifest `widgets`)
+src/messages.js                   every text sent from the container, in en/fr/de/es; ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+test/fixtures/ods/                real answers of the portal, captured on 2026-12-23 at 14:19 UTC
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -78,8 +82,9 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German and Spanish: action
+  messages, manifest texts, and `docs/{en,fr,de,es}.md`, kept in sync
+  (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +264,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Stations météo de Toulouse Métropole (cette intégration)
+
+- **Portail** : `https://data.toulouse-metropole.fr/api/explore/v2.1/catalog/datasets`, sans clé, 20 000 requêtes
+  par jour et par IP en anonyme (`X-RateLimit-*`). Catalogue lu par `where=search("station meteo")`, puis filtré sur
+  `^\d{2}-station-meteo-` sans `archive` : ni `like` ni `startswith` ne servent sur `dataset_id` (0 résultat ou
+  préfixe seul). Pagination par 100.
+- **Un jeu de données par station**, identifiant stable = `dataset_id` (deux stations partagent un numéro : 05
+  Nakache et 05 LIFE hall 1). Positions et type (`ISS` complet, `TH` température-humidité) dans
+  `stations-meteo-en-place`, dont `id_nom` a parfois des majuscules (`LIFE`) : comparer en minuscules.
+- **Deux formats d'enregistrement** : le courant (`heure_de_paris`, `pression`, `pluie`, `force_rafale_max`) et
+  celui des stations « LIFE » (`mm_dd_yy_hh_mm`, `pression_en_hpa`, `pluie_en_mm`,
+  `force_du_vecteur_de_vent_max`) ; Mondonville a encore `force_moyenne_du_vecteur_de_vent`. Un `order_by` sur un
+  champ absent répond **400** (`ODSQLError`) : on essaie `heure_de_paris` puis `mm_dd_yy_hh_mm`.
+- **`heure_de_paris` est en UTC** malgré son nom (le relevé de 14:15 UTC est en ligne à 14:17 UTC, le 23/12).
+  `data_processed` du catalogue retarde de quelques dizaines de minutes : il ne sert qu'à présélectionner.
+- **Valeurs bouche-trou** d'un capteur absent : -50 °C, 0 %, pression 90000 (900 hPa, l'offset documenté), et
+  vent/pluie à 0 dans le même relevé : un relevé sans température ni humidité valides est ignoré en entier.
+- `pression` est en Pa, pression **à la station** (corrélée à l'altitude), étalonnage variable (Paul Sabatier
+  ≈ 20 hPa au-dessus des voisines). `pluie` = mm sur le quart d'heure (augets de 0,2 mm) ;
+  `pluie_intensite_max` (mm sur une minute ?) est ambigu et n'est pas publié. Le vent moyen vaut souvent 0 en
+  ville quand les rafales soufflent : la direction publiée est alors celle de la rafale.
+- **Cadence** : relevés à :00/:15/:30/:45, lecture à :04/:19/:34/:49 par le minuteur du conteneur
+  (`should_poll: false`) ; catalogue toutes les 6 h. Station en défaut après 2 h sans relevé : badge
+  `publishTransports` « degraded » (pas de fonctionnalité binaire dédiée), la dernière valeur reste.
+- **Fonctionnalité texte** : `publishChangedStates` attend `{ device_feature_external_id, text }`, pas
+  `state: { text }` (400 « must have a numeric "state" or a string "text" »).

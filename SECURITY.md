@@ -30,6 +30,11 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration reads public open data (`data.toulouse-metropole.fr`, HTTPS,
+no account, no key) and stores nothing in `/data`. It reads the position of
+the Gladys houses (`location: true`) only to sort the stations by distance:
+the position is never sent anywhere nor logged.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the open data portal of Toulouse Métropole.
